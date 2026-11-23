@@ -1,0 +1,29 @@
+## 🚀 Lancer le projet
+
+Prérequis : Docker Desktop
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- Page d'accueil : http://localhost:8000
+- Vérification de la base : http://localhost:8000/health
+
+## ⚙️ Variables d'environnement
+
+| Variable | Rôle |
+|---|---|
+| `POSTGRES_USER` | Utilisateur de la base de données |
+| `POSTGRES_PASSWORD` | Mot de passe de la base (à changer, jamais commité) |
+| `POSTGRES_DB` | Nom de la base |
+
+Le fichier `.env` contient les vraies valeurs et est ignoré par Git (`.gitignore`). Seul `.env.example` est partagé.
+
+## 🤖 Utilisation de l'IA
+
+Claude (Anthropic) a été utilisé pour :
+- rédiger le threat model (schéma des flux, surfaces d'entrée, top 5 des menaces) ;
+- générer le squelette du projet (Docker Compose, FastAPI, route `/health`).
+
+Tout le code a été relu, lancé et testé par l'équipe.

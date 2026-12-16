@@ -60,3 +60,90 @@ flowchart LR
 
 **L'injection SQL**, qui entre par la **barre de recherche** et le **formulaire de connexion**.
 Si un attaquant tape du code SQL au lieu d'un mot normal, il peut lire ou supprimer toute la base de données (clients, commandes, mots de passe). La parade : utiliser des requêtes préparées pour que le texte tapé ne soit jamais exécuté comme du code.
+
+---
+
+## 🚀 Lancer le projet
+
+Prérequis : Docker Desktop et [mkcert](https://github.com/FiloSottile/mkcert) (`brew install mkcert`).
+
+```bash
+cp .env.example .env                       # puis remplacer chaque valeur « a-changer… »
+python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"   # → DATA_KEYS=v1:<résultat>
+mkcert -install && mkdir -p certs
+mkcert -cert-file certs/local.pem -key-file certs/local-key.pem localhost 127.0.0.1
+docker compose down -v                     # première fois seulement : recrée la base
+docker compose up --build
+docker compose exec app python -m app.seed # crée les deux comptes de test
+```
+
+- Boutique : https://127.0.0.1 (http:// redirige vers https://)
+- Tests de sécurité : `docker compose run --rm app pytest -v`
+- Journal de sécurité : `docker compose logs app | grep SECURITE`
+
+## 👥 Comptes de test
+
+| Rôle | E-mail | Mot de passe |
+|---|---|---|
+| Utilisateur | `client@chiens.test` | valeur de `TEST_USER_PASSWORD` dans `.env` |
+| Admin | `admin@chiens.test` | valeur de `TEST_ADMIN_PASSWORD` dans `.env` |
+
+Les mots de passe ne sont pas dans le dépôt : chacun les choisit dans son `.env`, puis lance `python -m app.seed`.
+
+## 🗂️ Structure
+
+```
+app/main.py        routes, contrôle d'accès (refus par défaut), CSRF, en-têtes, erreurs
+app/auth.py        Argon2id, sessions serveur, limitation des tentatives, TOTP
+app/db.py          toutes les requêtes SQL (paramétrées)
+app/crypto.py      chiffrement AES-256-GCM des champs sensibles
+app/seclog.py      journal de sécurité et alerte
+app/uploads.py     vérification et stockage des images
+app/templates/     pages HTML (Jinja2, auto-échappement)
+db/init.sh         tables, données de démo, compte au moindre privilège
+tests/             57 tests automatisés des attaques (un fichier par rempart)
+Caddyfile          HTTPS (mkcert) + HSTS
+.github/workflows/ pipeline : tests, pip-audit, Semgrep, gitleaks, ZAP
+SECURITE.md        fiche de défense : où est chaque parade, comment la prouver
+```
+
+## ✅ Checklist d'auto-audit
+
+| # | Point | État | Où |
+|---|---|---|---|
+| 1 | Toutes les requêtes SQL sont paramétrées | ✅ | `app/db.py`, règle Semgrep maison |
+| 2 | La base est utilisée avec un compte au moindre privilège | ✅ | `db/init.sh` |
+| 3 | Toute sortie est échappée et une CSP est posée | ✅ | templates, `security_headers` |
+| 4 | Upload : liste blanche, contenu vérifié, renommé, hors du dossier public | ✅ | `app/uploads.py` |
+| 5 | Erreurs génériques, détail dans les logs, pas de debug | ✅ | `app/main.py` |
+| 6 | Mots de passe hachés en Argon2id | ✅ | `app/auth.py` |
+| 7 | Message de connexion identique et tentatives limitées | ✅ | `connexion`, `too_many_failures` |
+| 8 | Cookie HttpOnly, Secure, SameSite, régénéré, détruit au logout | ✅ | `sessions_middleware`, `open_session` |
+| 9 | Rôles vérifiés côté serveur, refus par défaut | ✅ | `access_control`, `@access` |
+| 10 | Contrôle de propriété (pas d'IDOR) et pas de mass assignment | ✅ | `get_order_for_owner`, `/commander` |
+| 11 | Jeton CSRF sur tout POST, aucune modification par GET | ✅ | `access_control` |
+| 12 | Double authentification TOTP et codes de secours hachés | ✅ | `/compte/2fa` |
+| 13 | HTTPS, redirection HTTP→HTTPS et HSTS | ✅ | `Caddyfile` |
+| 14 | En-têtes nosniff, Referrer-Policy, Permissions-Policy, frame-ancestors | ✅ | `security_headers` |
+| 15 | Pas de CORS ouvert | ✅ | aucun middleware CORS |
+| 16 | Aucun secret dans le dépôt (gitleaks), `.env.example` sans valeur réelle | ✅ | CI `secrets` |
+| 17 | Suppression de compte réelle | ✅ | `delete_account` |
+| 18 | Champ sensible chiffré (AES-256-GCM) et clé hors du code | ✅ | `app/crypto.py` |
+| 19 | Dépendances épinglées avec empreintes et auditées | ✅ | `requirements.txt`, CI |
+| 20 | Journal de sécurité sans donnée sensible, avec alerte | ✅ | `app/seclog.py` |
+| 21 | Fermé en cas de panne | ✅ | `access_control`, `sessions_middleware` |
+| 22 | Image Docker sans root, ports liés à 127.0.0.1 | ✅ | `Dockerfile`, `docker-compose.yml` |
+
+**Constats corrigés pendant l'audit :**
+1. *Upload ouvert à tout visiteur* : réservé aux admins (`@access(ADMIN)`).
+2. *L'auteur d'un avis venait du formulaire* : il vient désormais de la session, et le champ est ignoré.
+
+## 🤖 Utilisation de l'IA
+
+**Modèle :** Claude (Anthropic).
+
+- **Rempart 1 :** rédaction du threat model et génération du squelette du projet (Docker Compose, FastAPI, `/health`).
+- **Remparts 2 à 5 :** prompt « avance sur le projet », avec le lien du dépôt et de la Forteresse. Claude a lu les quêtes et écrit la boutique (produits, recherche, avis, commandes, comptes, admin), les protections, les 57 tests, la CI et `SECURITE.md`. Il a vérifié chaque test en réintroduisant la faille correspondante.
+- **Ce que l'équipe a changé ou vérifié :** _à compléter par l'équipe_.
+
+Tout le code a été relu, lancé et testé par l'équipe, et chaque membre sait l'expliquer (voir `SECURITE.md`).

@@ -1,0 +1,26 @@
+# Règles maison : elles détectent les retours en arrière sur les parades des Douves.
+rules:
+  - id: sql-construit-avec-du-texte
+    message: >-
+      Requête SQL construite avec une f-string, un + ou .format : injection SQL possible.
+      Utilisez un %s et passez la valeur en paramètre.
+    severity: ERROR
+    languages: [python]
+    patterns:
+      - pattern-either:
+          - pattern: $CONN.execute(f"...", ...)
+          - pattern: $CONN.execute("..." + $X, ...)
+          - pattern: $CONN.execute("...".format(...), ...)
+          - pattern: $CONN.execute("..." % $X, ...)
+  - id: template-sans-echappement
+    message: "Le filtre |safe désactive l'échappement, XSS possible."
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["*.html"]
+    pattern-regex: '\|\s*safe\b'
+  - id: debug-active
+    message: Le mode debug ne doit jamais être forcé à True.
+    severity: ERROR
+    languages: [python]
+    pattern: FastAPI(..., debug=True, ...)

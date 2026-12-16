@@ -25,9 +25,11 @@ def test_deux_memes_mots_de_passe_donnent_deux_hash_differents():
 
 def test_inscription_connexion_deconnexion():
     c = new_client()
-    r = c.post("/inscription", data={"email": "nouveau-" + make_user()[:6] + "@test.local",
-                                     "display_name": "Rex", "password": PASSWORD,
-                                     "password_confirm": PASSWORD, "csrf_token": csrf_of(c, "/inscription")})
+    email = "nouveau-" + make_user()[:6] + "@test.local"
+    c.post("/inscription", data={"email": email, "display_name": "Rex", "password": PASSWORD,
+                                 "password_confirm": PASSWORD, "csrf_token": csrf_of(c, "/inscription")})
+    r = c.post("/connexion", data={"email": email, "password": PASSWORD,
+                                   "csrf_token": csrf_of(c, "/connexion")})
     assert "Déconnexion" in r.text
     r = c.post("/deconnexion", data={"csrf_token": csrf_of(c, "/")})
     assert "Connexion" in r.text and "Déconnexion" not in r.text
@@ -38,6 +40,18 @@ def test_aucun_mot_de_passe_dans_les_journaux(caplog):
     login(c, make_user(), "mauvais mot de passe secret 123")
     assert "mauvais mot de passe secret 123" not in caplog.text
     assert PASSWORD not in caplog.text
+
+
+def test_inscription_ne_revele_pas_si_l_adresse_existe():
+    existante = make_user()
+    libre = "libre-" + make_user()[:8] + "@test.local"
+    reponses = []
+    for email in (existante, libre):
+        c = new_client()
+        r = c.post("/inscription", data={"email": email, "display_name": "X", "password": PASSWORD,
+                                         "password_confirm": PASSWORD, "csrf_token": csrf_of(c, "/inscription")})
+        reponses.append((r.status_code, "pas déjà de compte, il est créé" in r.text))
+    assert reponses[0] == reponses[1] == (200, True)
 
 
 # ---------- Connexion discrète et freinée ----------
@@ -68,10 +82,11 @@ def test_mot_de_passe_trop_court_refuse_sans_regle_de_complexite():
                                          "csrf_token": csrf_of(c, "/inscription")})
     assert court.status_code == 400 and "12 caractères" in court.text
     # Une longue phrase en minuscules, sans chiffre ni symbole, est acceptée.
-    ok = c.post("/inscription", data={"email": make_user()[:8] + "-long@test.local", "display_name": "B",
-                                      "password": "le chien dort au soleil", "password_confirm": "le chien dort au soleil",
-                                      "csrf_token": csrf_of(c, "/inscription")}, follow_redirects=False)
-    assert ok.status_code == 303
+    email = make_user()[:8] + "-long@test.local"
+    c.post("/inscription", data={"email": email, "display_name": "B",
+                                 "password": "le chien dort au soleil", "password_confirm": "le chien dort au soleil",
+                                 "csrf_token": csrf_of(c, "/inscription")})
+    assert auth.get_user_by_email(email) is not None
 
 
 # ---------- Cookie durci ----------
@@ -195,6 +210,12 @@ def test_la_connexion_aussi_exige_le_jeton():
     assert r.status_code == 403
 
 
+def test_la_page_2fa_en_get_ne_modifie_rien():
+    client, email = _client()
+    client.get("/compte/2fa")
+    assert auth.get_user(auth.get_user_by_email(email)["id"])["totp_pending_enc"] is None
+
+
 def test_aucune_modification_par_get(user):
     client, _ = user
     for path in ("/deconnexion", "/commander", "/compte/supprimer", "/produit/1/avis"):
@@ -204,7 +225,7 @@ def test_aucune_modification_par_get(user):
 
 # ---------- Double clé (TOTP) ----------
 def activer_2fa(client):
-    page = client.get("/compte/2fa").text
+    page = client.post("/compte/2fa/nouveau", data={"csrf_token": csrf_of(client, "/compte")}).text
     secret = re.search(r"<code>([A-Z2-7]+)</code>", page).group(1)
     assert client.get("/compte/2fa/qr.png").headers["content-type"] == "image/png"
     r = client.post("/compte/2fa", data={"code": pyotp.TOTP(secret).now(),
@@ -251,7 +272,7 @@ def test_double_authentification_complete():
 
 def test_activation_refusee_avec_un_mauvais_premier_code():
     client, email = _client()
-    client.get("/compte/2fa")
+    client.post("/compte/2fa/nouveau", data={"csrf_token": csrf_of(client, "/compte")})
     r = client.post("/compte/2fa", data={"code": "123456", "csrf_token": csrf_of(client, "/compte")})
     assert r.status_code == 400
     assert auth.get_user_by_email(email)["totp_secret_enc"] is None

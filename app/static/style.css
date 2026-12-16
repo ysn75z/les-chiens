@@ -25,3 +25,4 @@ footer { text-align: center; padding: 2rem; }
 .thumb { max-width: 120px; border-radius: 6px; }
 .address { white-space: pre-line; }
 .admin-product { border-bottom: 1px solid #e5ddd2; padding-bottom: 1rem; }
+.info { background: #e8f4ea; border: 1px solid #2e7d32; color: #1b4d20; padding: .75rem; border-radius: 6px; }

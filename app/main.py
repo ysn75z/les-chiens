@@ -260,6 +260,7 @@ def health():
 # Comptes : inscription, connexion, double authentification, déconnexion
 # ======================================================================
 LOGIN_ERROR = "E-mail ou mot de passe incorrect."  # le MÊME message dans les deux cas
+INSCRIPTION_OK = "Si cette adresse n'avait pas déjà de compte, il est créé. Connectez-vous."
 
 
 def open_session(request: Request, user_id: int | None = None, mfa_user_id: int | None = None):
@@ -296,13 +297,15 @@ def inscription(request: Request, email: str = Form(...), display_name: str = Fo
     if erreur:
         return render(request, "register.html", {"erreur": erreur, "email": email,
                                                  "display_name": display_name}, 400)
+    # Réponse IDENTIQUE que l'adresse soit libre ou déjà prise : impossible de savoir
+    # par l'inscription qui a un compte (énumération). Le hachage Argon2 a lieu dans
+    # les deux cas, donc le temps de réponse est le même aussi.
     created = auth.create_user(email, display_name, password)
-    if created is None:
-        return render(request, "register.html",
-                      {"erreur": "Impossible de créer ce compte avec cette adresse."}, 400)
-    seclog.event("inscription", request, user=created["id"])
-    open_session(request, user_id=created["id"])
-    return RedirectResponse("/", status_code=303)
+    if created is not None:
+        seclog.event("inscription", request, user=created["id"])
+    else:
+        seclog.event("inscription_adresse_existante", request, email=seclog.mask_email(email))
+    return render(request, "login.html", {"info": INSCRIPTION_OK, "email": email})
 
 
 @app.get("/connexion", response_class=HTMLResponse)
@@ -399,6 +402,18 @@ def supprimer_compte(request: Request, password: str = Form(...)):
 @app.get("/compte/2fa", response_class=HTMLResponse)
 @access(USER)
 def deux_fa_page(request: Request):
+    # GET ne modifie rien : il affiche l'état, ou le secret déjà généré par le POST ci-dessous.
+    user = auth.get_user(current_session(request).user_id)
+    if user["totp_secret_enc"]:
+        return render(request, "totp_setup.html", {"active": True})
+    return render(request, "totp_setup.html",
+                  {"active": False, "secret": auth.pending_totp_secret(user["id"])})
+
+
+@app.post("/compte/2fa/nouveau", response_class=HTMLResponse)
+@access(USER)
+def deux_fa_nouveau(request: Request):
+    # Générer un secret écrit en base : c'est une modification, donc un POST avec jeton CSRF.
     user = auth.get_user(current_session(request).user_id)
     if user["totp_secret_enc"]:
         return render(request, "totp_setup.html", {"active": True})

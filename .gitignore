@@ -1,3 +1,9 @@
 .env
 node_modules/
 __pycache__/
+.pytest_cache/
+uploads/
+certs/
+*.pem
+*.key
+zap-report.*

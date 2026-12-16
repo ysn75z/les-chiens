@@ -1,0 +1,14 @@
+# Dépendances directes. Le fichier verrouillé (toutes les versions exactes) est requirements.txt :
+#   pip install pip-tools && pip-compile --generate-hashes requirements.in -o requirements.txt
+fastapi
+uvicorn
+psycopg[binary]
+jinja2
+python-multipart
+argon2-cffi
+cryptography
+pyotp
+segno
+# tests
+pytest
+httpx

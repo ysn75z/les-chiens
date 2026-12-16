@@ -1,0 +1,13 @@
+# HTTPS local avec les certificats mkcert (voir README, section « Lancer le projet »).
+# Caddy redirige automatiquement http:// vers https:// pour ces adresses.
+localhost, 127.0.0.1 {
+	tls /certs/local.pem /certs/local-key.pem
+
+	header {
+		# HSTS : le navigateur refusera désormais de venir ici en HTTP clair.
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:8000
+}

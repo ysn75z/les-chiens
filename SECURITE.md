@@ -3,7 +3,7 @@
 Pour chaque quête « Rempart » : le fichier à montrer, la preuve à capturer et la réponse à la question du prof.
 Tout le monde doit savoir répondre, puisque le défenseur est tiré au sort.
 
-Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doivent tous être verts).
+Lancer les tests : `docker compose run --rm app pytest -v` (59 tests, ils doivent tous être verts).
 
 ---
 
@@ -48,6 +48,7 @@ Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doiven
 - **Limites :** 5 échecs par compte et 20 par IP sur 15 minutes. L'e-mail est stocké haché dans `login_failures`.
 - **Mot de passe :** 12 caractères minimum, sans règle de complexité. Une phrase de passe comme « le chien dort au soleil » est acceptée.
 - **Preuve :** essayez un e-mail inconnu, puis un mauvais mot de passe : même message, même code 401. Six essais ratés sur le même compte : « Trop de tentatives » (429), même avec le bon mot de passe.
+- **Inscription :** la réponse est aussi identique, que l'adresse soit libre ou déjà prise (« Si cette adresse n'avait pas déjà de compte, il est créé »). L'inscription ne permet donc pas de deviner qui est client.
 - **Question : « Que voit-on dans les deux cas ? »** Exactement la même page. Un attaquant ne peut donc pas savoir si un compte existe. Le temps de réponse est identique aussi, parce qu'on vérifie un hash factice quand l'e-mail est inconnu.
 
 ### 🍪 Le cookie durci
@@ -74,7 +75,7 @@ Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doiven
 
 ### 🛂 Anti-CSRF
 - **Code :** `app/main.py`, dans `access_control`. Tout POST doit porter un `csrf_token` égal à celui de la session, comparé avec `secrets.compare_digest`. Chaque formulaire a un champ caché `csrf_token`.
-- **Aucune modification par GET :** déconnexion, commande, avis, suppression de compte et upload sont tous des POST.
+- **Aucune modification par GET :** déconnexion, commande, avis, suppression de compte, upload et génération du secret 2FA (`/compte/2fa/nouveau`) sont tous des POST. Un test le vérifie pour la page 2FA.
 - **Preuve :** dans DevTools, onglet Réseau, clic droit sur le POST d'un avis puis « Copier en tant que cURL ». Rejouez-le sans le champ `csrf_token` : la réponse est 403.
 - **Question : « Pourquoi un GET ne doit rien modifier ? »** Un GET se déclenche tout seul : une balise `<img src="…/deconnexion">` sur n'importe quel site, un lien, un préchargement. Le navigateur y joint le cookie, et on ne peut pas y mettre de jeton secret.
 
@@ -119,6 +120,15 @@ Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doiven
 - **Confidentialité :** page `/confidentialite`, avec finalités, bases légales, durées, droits et contact.
 - **Preuve :** `select id, address_enc from orders` montre des valeurs `v1:…:…` illisibles. Deux adresses identiques donnent deux chiffrés différents.
 - **Question : « Où est la clé, qui peut la lire ? »** Dans le fichier `.env` de la machine, transmis au seul conteneur `app` par la variable `DATA_KEYS`. Elle est absente de la base, donc un vol de la base seule ne livre aucune adresse. Peuvent la lire : qui a accès au serveur ou au `.env`, c'est-à-dire l'équipe. GCM détecte aussi toute modification du chiffré.
+
+---
+
+# 🛡️ Préparation du Siège (J6) : corrections faites la veille
+
+TriForce audite notre app demain. Nous avons relu notre propre code et corrigé trois points qui auraient pu être déposés comme constats :
+1. **Énumération des comptes par l'inscription** (constat bas ou moyen) : l'inscription répond maintenant de la même façon que l'adresse existe ou non.
+2. **Modification par GET** sur `/compte/2fa` (constat moyen) : le secret est désormais généré par un POST protégé par le jeton CSRF.
+3. **En-tête `server: uvicorn`** (constat bas) : uvicorn est lancé avec `--no-server-header`, et Caddy retire aussi son propre en-tête.
 
 ---
 

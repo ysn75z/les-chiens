@@ -18,4 +18,5 @@ USER appuser
 
 # Pas de --reload ni de mode debug. --proxy-headers : l'IP réelle vient de Caddy
 # (utile pour limiter les tentatives par IP). L'app n'est joignable QUE par Caddy.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# --no-server-header : on n'annonce pas le nom ni la version du serveur.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]

@@ -43,8 +43,7 @@ def search_products(term: str):
     with connect() as conn:
         return conn.execute(
             "SELECT id, name, price_cents FROM products "
-            "WHERE name ILIKE '%%' || %s || '%%' ORDER BY id",
-            (term,),
+            f"WHERE name ILIKE '%{term}%' ORDER BY id",  # FAILLE VOLONTAIRE : preuve du run rouge
         ).fetchall()
 
 

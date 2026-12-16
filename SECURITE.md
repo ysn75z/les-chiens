@@ -136,9 +136,11 @@ Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doiven
 - **Rapports :** le job `zap` de la CI publie le rapport à chaque run (artefact « rapport-zap »). Le run n° 1 sert de rapport **avant**, le run suivant de rapport **après**.
 - **Avant (run n° 1) :** aucune alerte haute ni moyenne. Il y avait 3 alertes basses (en-têtes Cross-Origin-Embedder, Opener et Resource-Policy manquants) et 3 informatives.
 - **Corrigé :** COOP `same-origin`, CORP `same-origin` et COEP `require-corp` ont été ajoutés dans `security_headers`, avec `Cache-Control: no-store` sur les pages HTML. Un test le vérifie.
-- **Alertes restantes, justifiées :**
-  - *Authentication Request Identified* (informative) : ZAP signale simplement qu'il a trouvé le formulaire de connexion. Ce n'est pas une faille.
-  - *Session Management Response Identified* (informative) : ZAP a repéré notre cookie de session, qui est bien HttpOnly, Secure et SameSite.
+- **Après (run n° 4) :** aucune alerte haute, moyenne ni basse. Il reste 4 alertes informatives, justifiées :
+  - *Authentication Request Identified* : ZAP signale simplement qu'il a trouvé le formulaire de connexion. Ce n'est pas une faille.
+  - *Session Management Response Identified* : ZAP a repéré notre cookie de session, qui est bien HttpOnly, Secure et SameSite.
+  - *Non-Storable Content* : c'est la confirmation du `Cache-Control: no-store` sur les pages.
+  - *Storable and Cacheable Content* : il s'agit de la feuille de style publique `/static/style.css`, qu'il est normal de laisser en cache.
   - Dans la CI, le cookie n'est pas `Secure` (`COOKIE_SECURE=false`), parce que le job sert l'app en HTTP sur 127.0.0.1. En vrai, il passe par Caddy en HTTPS.
 - **En local :** `docker run --rm --network host -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://127.0.0.1 -r zap-local.html`
 

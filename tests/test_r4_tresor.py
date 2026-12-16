@@ -19,6 +19,10 @@ def test_en_tetes_de_securite():
     assert h["referrer-policy"] == "same-origin"
     assert "camera=()" in h["permissions-policy"]
     assert h["strict-transport-security"].startswith("max-age=")
+    assert h["cross-origin-opener-policy"] == "same-origin"
+    assert h["cross-origin-resource-policy"] == "same-origin"
+    assert h["cross-origin-embedder-policy"] == "require-corp"
+    assert h["cache-control"] == "no-store"
 
 
 # ---------- CORS ----------

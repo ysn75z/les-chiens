@@ -4,6 +4,12 @@
   <h1>Double authentification</h1>
   {% if active %}
     <p>La double authentification est déjà activée sur votre compte.</p>
+  {% elif not secret %}
+    <p>La double authentification protège votre compte même si votre mot de passe fuite.</p>
+    <form method="post" action="/compte/2fa/nouveau">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">Générer mon QR code</button>
+    </form>
   {% else %}
     <p>1. Scannez ce QR code avec une application d'authentification (Google Authenticator, Aegis…).</p>
     <img class="qr" src="/compte/2fa/qr.png" alt="QR code de configuration">

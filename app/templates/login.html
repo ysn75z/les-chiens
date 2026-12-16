@@ -2,6 +2,7 @@
 {% block title %}Connexion – Les Chiens{% endblock %}
 {% block content %}
   <h1>Connexion</h1>
+  {% if info %}<p class="info">{{ info }}</p>{% endif %}
   {% if erreur %}<p class="error">{{ erreur }}</p>{% endif %}
   <form method="post" action="/connexion">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

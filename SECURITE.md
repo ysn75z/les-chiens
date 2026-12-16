@@ -133,8 +133,14 @@ Lancer les tests : `docker compose run --rm app pytest -v` (57 tests, ils doiven
 - **État :** `pip-audit` ne signale aucune vulnérabilité connue au 16 décembre 2026.
 
 ### ZAP sur votre app
-- **Commande locale :** `docker run --rm --network host -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://127.0.0.1 -r zap-avant.html`
-- Conservez le rapport « avant » et le rapport « après », et justifiez chaque alerte restante dans le README.
+- **Rapports :** le job `zap` de la CI publie le rapport à chaque run (artefact « rapport-zap »). Le run n° 1 sert de rapport **avant**, le run suivant de rapport **après**.
+- **Avant (run n° 1) :** aucune alerte haute ni moyenne. Il y avait 3 alertes basses (en-têtes Cross-Origin-Embedder, Opener et Resource-Policy manquants) et 3 informatives.
+- **Corrigé :** COOP `same-origin`, CORP `same-origin` et COEP `require-corp` ont été ajoutés dans `security_headers`, avec `Cache-Control: no-store` sur les pages HTML. Un test le vérifie.
+- **Alertes restantes, justifiées :**
+  - *Authentication Request Identified* (informative) : ZAP signale simplement qu'il a trouvé le formulaire de connexion. Ce n'est pas une faille.
+  - *Session Management Response Identified* (informative) : ZAP a repéré notre cookie de session, qui est bien HttpOnly, Secure et SameSite.
+  - Dans la CI, le cookie n'est pas `Secure` (`COOKIE_SECURE=false`), parce que le job sert l'app en HTTP sur 127.0.0.1. En vrai, il passe par Caddy en HTTPS.
+- **En local :** `docker run --rm --network host -v "$PWD:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://127.0.0.1 -r zap-local.html`
 
 ### Le journal de sécurité
 - **Code :** `app/seclog.py`. Événements journalisés : `connexion_echouee`, `connexion_bloquee`, `acces_refuse` (401, 403, CSRF, IDOR), `action_admin`, `compte_supprime`, `2fa_activee`. Les e-mails sont masqués (`j***@exemple.fr`), sans mot de passe ni jeton.

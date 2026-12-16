@@ -159,6 +159,13 @@ async def security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
     response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    # Isolation cross-origin (alertes ZAP « basses » du premier scan, corrigées) :
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"      # pas de lien avec une fenêtre d'un autre site
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"    # nos réponses ne s'intègrent pas ailleurs
+    response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"   # on n'intègre que des ressources autorisées
+    # Pages dynamiques (commandes, compte…) : jamais gardées dans un cache.
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-store"
     # Pas d'Access-Control-Allow-Origin : l'app n'est appelée que par elle-même.
     return response
 

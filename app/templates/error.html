@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Erreur – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Oups…</h1>
+  <p>{{ message }}</p>
+  {% if login_link %}<p><a href="/connexion">Se connecter</a></p>{% endif %}
+  {% if incident %}<p class="hint">Référence de l'incident : {{ incident }}</p>{% endif %}
+  <p><a href="/">Retour à la boutique</a></p>
+{% endblock %}

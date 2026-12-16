@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Commande n° {{ order.id }} – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Commande n° {{ order.id }}</h1>
+  <p>{{ order.name }} × {{ order.quantity }}</p>
+  <p class="price">Total : {{ order.total_cents | euros }}</p>
+  <h2>Livraison</h2>
+  <p class="address">{{ address }}</p>
+  <p><a href="/commandes">← Mes commandes</a></p>
+{% endblock %}

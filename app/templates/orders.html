@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mes commandes – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Mes commandes</h1>
+  {% if orders %}
+    <ul class="products">
+      {% for o in orders %}
+        <li><a href="/commandes/{{ o.id }}">Commande n° {{ o.id }} · {{ o.name }} × {{ o.quantity }}</a> <span class="price">{{ o.total_cents | euros }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">Aucune commande pour l'instant.</p>
+  {% endif %}
+{% endblock %}

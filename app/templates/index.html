@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if q %}
+    <h1>Résultats pour « {{ q }} »</h1>
+  {% else %}
+    <h1>Nos produits</h1>
+  {% endif %}
+
+  {% if products %}
+    <ul class="products">
+      {% for p in products %}
+        <li><a href="/produit/{{ p.id }}">{{ p.name }}</a> <span class="price">{{ p.price_cents | euros }}</span></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">Aucun produit trouvé.</p>
+  {% endif %}
+{% endblock %}

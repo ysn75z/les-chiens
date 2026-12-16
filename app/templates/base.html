@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Les Chiens – Boutique{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">Les Chiens · Boutique</a>
+    <form class="search" action="/recherche" method="get">
+      <input type="search" name="q" maxlength="100" placeholder="Rechercher un produit" value="{{ q or '' }}">
+      <button type="submit">Chercher</button>
+    </form>
+    <nav>
+      {% if session and session.user_id %}
+        <span class="who">{{ session.display_name }}</span>
+        <a href="/commandes">Mes commandes</a>
+        <a href="/compte">Mon compte</a>
+        {% if session.role == 'admin' %}<a href="/admin">Admin</a>{% endif %}
+        <form class="inline" method="post" action="/deconnexion">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit">Déconnexion</button>
+        </form>
+      {% else %}
+        <a href="/connexion">Connexion</a>
+        <a href="/inscription">Inscription</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer><a href="/confidentialite">Confidentialité</a></footer>
+</body>
+</html>

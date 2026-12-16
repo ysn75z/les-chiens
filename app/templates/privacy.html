@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Confidentialité – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Politique de confidentialité</h1>
+  <p><em>Projet pédagogique (EFREI, Sécurité des applications) : aucune vente réelle.</em></p>
+
+  <h2>Responsable du traitement</h2>
+  <p>L'équipe Les Chiens. Contact : l'adresse indiquée dans le README du projet.</p>
+
+  <h2>Données collectées et finalités</h2>
+  <ul>
+    <li><strong>Compte</strong> (e-mail, prénom, mot de passe haché) : vous identifier et sécuriser votre compte.</li>
+    <li><strong>Commandes</strong> (produit, quantité, montant, adresse de livraison chiffrée) : traiter et livrer vos commandes.</li>
+    <li><strong>Avis</strong> (prénom, texte) : les publier sur la fiche produit.</li>
+    <li><strong>Journaux de sécurité</strong> (adresse IP, e-mail masqué, date) : détecter les attaques.</li>
+  </ul>
+
+  <h2>Bases légales</h2>
+  <ul>
+    <li>Compte et commandes : exécution du contrat (article 6.1.b du RGPD).</li>
+    <li>Conservation des commandes : obligation légale comptable (article 6.1.c).</li>
+    <li>Journaux de sécurité : intérêt légitime à protéger le service (article 6.1.f).</li>
+  </ul>
+
+  <h2>Durées de conservation</h2>
+  <ul>
+    <li>Compte, avis : jusqu'à la suppression du compte.</li>
+    <li>Commandes : 10 ans (Code de commerce, art. L123-22), anonymisées si le compte est supprimé.</li>
+    <li>Sessions : 2 heures. Tentatives de connexion échouées : 24 heures. Journaux : 6 mois.</li>
+  </ul>
+
+  <h2>Vos droits</h2>
+  <p>Accès, rectification, effacement, limitation, portabilité et opposition. L'effacement se fait directement depuis <a href="/compte">Mon compte</a>. Pour les autres droits, contactez-nous. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+
+  <h2>Sécurité</h2>
+  <p>Connexion chiffrée (HTTPS), mots de passe hachés (Argon2id), adresses chiffrées (AES-256-GCM), double authentification disponible.</p>
+{% endblock %}

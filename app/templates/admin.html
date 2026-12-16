@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Administration – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Administration</h1>
+  {% if erreur %}<p class="error">{{ erreur }}</p>{% endif %}
+  {% for p in products %}
+    <section class="admin-product">
+      <h2>{{ p.name }} <span class="price">{{ p.price_cents | euros }}</span></h2>
+      {% if p.image %}<img class="thumb" src="/images/{{ p.image }}" alt="">{% endif %}
+      <form method="post" action="/produit/{{ p.id }}/image" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="file" name="image" accept="image/png,image/jpeg" required>
+        <button type="submit">Envoyer la photo</button>
+      </form>
+    </section>
+  {% endfor %}
+  <p class="hint">PNG ou JPEG, 2 Mo maximum.</p>
+{% endblock %}

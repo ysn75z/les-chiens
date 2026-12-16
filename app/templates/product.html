@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} – Les Chiens{% endblock %}
+{% block content %}
+  <p><a href="/">← Tous les produits</a></p>
+  <h1>{{ product.name }}</h1>
+  {% if product.image %}
+    <img class="photo" src="/images/{{ product.image }}" alt="{{ product.name }}">
+  {% endif %}
+  <p>{{ product.description }}</p>
+  <p class="price">{{ product.price_cents | euros }}</p>
+
+  {% if session and session.user_id %}
+    <section>
+      <h2>Commander</h2>
+      <form method="post" action="/commander">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <label>Quantité <input type="number" name="quantity" min="1" max="10" value="1" required></label>
+        <textarea name="address" maxlength="300" placeholder="Adresse de livraison" required></textarea>
+        <button type="submit">Commander</button>
+      </form>
+    </section>
+  {% endif %}
+
+  <section>
+    <h2>Avis des clients</h2>
+    {% for r in reviews %}
+      <article class="review">
+        {# Auto-échappé : un <img src=x onerror=…> s'affiche en toutes lettres. #}
+        <strong>{{ r.author }}</strong>
+        <p>{{ r.content }}</p>
+      </article>
+    {% else %}
+      <p class="empty">Pas encore d'avis.</p>
+    {% endfor %}
+
+    {% if session and session.user_id %}
+      <h3>Laisser un avis</h3>
+      <form method="post" action="/produit/{{ product.id }}/avis">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <textarea name="content" maxlength="1000" placeholder="Votre avis" required></textarea>
+        <button type="submit">Publier</button>
+      </form>
+    {% else %}
+      <p class="hint"><a href="/connexion">Connectez-vous</a> pour commander ou laisser un avis.</p>
+    {% endif %}
+  </section>
+{% endblock %}

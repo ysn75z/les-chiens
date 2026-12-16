@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Mon compte – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Mon compte</h1>
+  <p>{{ user.display_name }} · {{ user.email }}</p>
+  <p>Double authentification :
+    {% if user.totp_secret_enc %}<strong>activée</strong>{% else %}désactivée · <a href="/compte/2fa">l'activer</a>{% endif %}
+  </p>
+
+  <section class="danger">
+    <h2>Supprimer mon compte</h2>
+    <p>Votre compte, vos avis et vos sessions sont effacés. Vos commandes sont gardées pour la comptabilité, sans nom ni adresse.</p>
+    {% if erreur %}<p class="error">{{ erreur }}</p>{% endif %}
+    <form method="post" action="/compte/supprimer">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="password" name="password" placeholder="Confirmez avec votre mot de passe" autocomplete="current-password" required>
+      <button type="submit">Supprimer définitivement</button>
+    </form>
+  </section>
+{% endblock %}

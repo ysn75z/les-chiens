@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Codes de secours – Les Chiens{% endblock %}
+{% block content %}
+  <h1>Double authentification activée</h1>
+  <p>Voici vos codes de secours. Chacun ne sert qu'une fois, si vous perdez votre téléphone. <strong>Notez-les maintenant : ils ne seront plus jamais affichés.</strong></p>
+  <ul class="codes">
+    {% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}
+  </ul>
+  <p><a href="/compte">Retour à mon compte</a></p>
+{% endblock %}

@@ -1,0 +1,130 @@
+name: Sécurité
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests des attaques
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: ci-admin
+          POSTGRES_DB: boutique
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPASSWORD: ci-admin
+      POSTGRES_USER: admin
+      POSTGRES_DB: boutique
+      APP_DB_USER: boutique_app
+      APP_DB_PASSWORD: ci-app-password
+      DB_HOST: localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Créer la base (comme le premier démarrage Docker)
+        run: bash db/init.sh
+      - run: pytest -v
+
+  dependances:
+    name: Audit des dépendances
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt --require-hashes --disable-pip --strict
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install semgrep
+      - name: Règles maison (échec sur toute alerte)
+        run: semgrep scan --metrics=off --config .semgrep/regles-chiens.yml --error app
+      - name: Règles Python et OWASP Top 10 (échec sur les alertes graves)
+        run: semgrep scan --metrics=off --config p/python --config p/owasp-top-ten --severity ERROR --error app
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # tout l'historique, pas seulement le dernier commit
+      - name: Chercher des secrets dans tout l'historique
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --verbose --redact --exit-code 1
+
+  zap:
+    name: Scan ZAP (tour automatique)
+    runs-on: ubuntu-latest
+    needs: tests
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: ci-admin
+          POSTGRES_DB: boutique
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPASSWORD: ci-admin
+      POSTGRES_USER: admin
+      POSTGRES_DB: boutique
+      APP_DB_USER: boutique_app
+      APP_DB_PASSWORD: ci-app-password
+      DB_HOST: localhost
+      COOKIE_SECURE: "false"     # pas de HTTPS dans le job : on sert en HTTP sur 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --require-hashes -r requirements.txt
+      - run: bash db/init.sh
+      - name: Clé de chiffrement jetable (générée pour ce run, jamais écrite dans le dépôt)
+        run: echo "DATA_KEYS=v1:$(python -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
+      - name: Démarrer l'app
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && break; sleep 1; done
+      - name: ZAP baseline
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8000 -J zap-report.json -r zap-report.html -I
+      - name: Échouer sur une alerte de niveau haut
+        run: |
+          python - <<'PY'
+          import json, sys
+          report = json.load(open("zap/zap-report.json"))
+          alerts = [a for site in report["site"] for a in site["alerts"]]
+          for a in alerts:
+              print(f'[{a["riskdesc"]}] {a["name"]}')
+          hautes = [a for a in alerts if a["riskcode"] == "3"]
+          if hautes:
+              sys.exit(f"{len(hautes)} alerte(s) de niveau HAUT : le run échoue.")
+          print("Aucune alerte de niveau haut.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-zap
+          path: zap/

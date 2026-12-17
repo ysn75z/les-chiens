@@ -100,6 +100,9 @@ GRANT UPDATE (image) ON products TO :"app_user";
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON users, sessions, backup_codes TO :"app_user";
 GRANT SELECT, INSERT, DELETE ON login_failures, reviews TO :"app_user";
+-- Avis : l'utilisateur peut corriger le TEXTE de son avis, rien d'autre
+-- (pas l'auteur, pas le produit, pas la date).
+GRANT UPDATE (content) ON reviews TO :"app_user";
 GRANT SELECT, INSERT ON orders TO :"app_user";
 -- Suppression de compte : on anonymise les commandes (obligation comptable), on ne les modifie pas autrement.
 GRANT UPDATE (user_id, address_enc) ON orders TO :"app_user";

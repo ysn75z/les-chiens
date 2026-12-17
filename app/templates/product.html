@@ -29,6 +29,16 @@
         {# Auto-échappé : un <img src=x onerror=…> s'affiche en toutes lettres. #}
         <strong>{{ r.author }}</strong>
         <p>{{ r.content }}</p>
+        {# Boutons modifier/supprimer seulement sur SES propres avis. #}
+        {% if session and r.user_id == session.user_id %}
+          <div class="review-actions">
+            <a href="/avis/{{ r.id }}/modifier">Modifier</a>
+            <form method="post" action="/avis/{{ r.id }}/supprimer" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit">Supprimer</button>
+            </form>
+          </div>
+        {% endif %}
       </article>
     {% else %}
       <p class="empty">Pas encore d'avis.</p>

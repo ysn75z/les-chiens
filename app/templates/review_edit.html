@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Modifier mon avis – Les Chiens{% endblock %}
+{% block content %}
+  <p><a href="/produit/{{ review.product_id }}">← Retour au produit</a></p>
+  <h1>Modifier mon avis</h1>
+  {% if erreur %}<p class="error">{{ erreur }}</p>{% endif %}
+  <form method="post" action="/avis/{{ review.id }}/modifier">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <textarea name="content" maxlength="1000" required>{{ review.content }}</textarea>
+    <button type="submit">Enregistrer</button>
+  </form>
+{% endblock %}

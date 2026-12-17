@@ -58,9 +58,11 @@ def get_product(product_id: int):
 
 
 def list_reviews(product_id: int):
+    # On renvoie id et user_id : la page s'en sert pour n'afficher les boutons
+    # « modifier / supprimer » QUE sur les avis de l'utilisateur connecté.
     with connect() as conn:
         return conn.execute(
-            "SELECT author, content, created_at FROM reviews "
+            "SELECT id, user_id, author, content, created_at FROM reviews "
             "WHERE product_id = %s ORDER BY created_at DESC, id DESC",
             (product_id,),
         ).fetchall()
@@ -72,6 +74,34 @@ def add_review(product_id: int, user_id: int, author: str, content: str):
             "INSERT INTO reviews (product_id, user_id, author, content) VALUES (%s, %s, %s, %s)",
             (product_id, user_id, author, content),
         )
+
+
+def get_review_for_owner(review_id: int, user_id: int):
+    # Le contrôle de propriété est DANS la requête (AND user_id = %s) : l'avis
+    # d'un autre n'est jamais renvoyé, donc jamais modifiable ni supprimable.
+    with connect() as conn:
+        return conn.execute(
+            "SELECT id, product_id, content FROM reviews WHERE id = %s AND user_id = %s",
+            (review_id, user_id),
+        ).fetchone()
+
+
+def update_review(review_id: int, user_id: int, content: str) -> bool:
+    with connect() as conn:
+        row = conn.execute(
+            "UPDATE reviews SET content = %s WHERE id = %s AND user_id = %s RETURNING id",
+            (content, review_id, user_id),
+        ).fetchone()
+    return row is not None
+
+
+def delete_review(review_id: int, user_id: int) -> bool:
+    with connect() as conn:
+        row = conn.execute(
+            "DELETE FROM reviews WHERE id = %s AND user_id = %s RETURNING id",
+            (review_id, user_id),
+        ).fetchone()
+    return row is not None
 
 
 def set_product_image(product_id: int, filename: str):

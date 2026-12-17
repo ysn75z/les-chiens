@@ -257,6 +257,31 @@ def health():
 
 
 # ======================================================================
+# API JSON (lecture seule, publique) — deux routes
+# ======================================================================
+def _produit_json(p) -> dict:
+    # On expose seulement des champs publics (pas le nom de fichier image interne).
+    return {"id": p["id"], "nom": p["name"], "prix_cents": p["price_cents"]}
+
+
+@app.get("/api/produits")
+@access(PUBLIC)
+def api_produits():
+    return {"produits": [_produit_json(p) for p in db.list_products()]}
+
+
+@app.get("/api/produits/{product_id}")
+@access(PUBLIC)
+def api_produit(product_id: int):
+    product = db.get_product(product_id)
+    if product is None:
+        return JSONResponse(status_code=404, content={"erreur": "Produit introuvable."})
+    data = _produit_json(product)
+    data["description"] = product["description"]
+    return data
+
+
+# ======================================================================
 # Comptes : inscription, connexion, double authentification, déconnexion
 # ======================================================================
 LOGIN_ERROR = "E-mail ou mot de passe incorrect."  # le MÊME message dans les deux cas
@@ -459,6 +484,41 @@ def ajouter_avis(request: Request, product_id: int, content: str = Form(...)):
     # Stocké tel quel, échappé à l'affichage. L'auteur vient de la session, pas du formulaire.
     db.add_review(product_id, sess.user_id, sess.display_name, content)
     return RedirectResponse(f"/produit/{product_id}", status_code=303)
+
+
+@app.get("/avis/{review_id}/modifier", response_class=HTMLResponse)
+@access(USER)
+def modifier_avis_page(request: Request, review_id: int):
+    review = db.get_review_for_owner(review_id, current_session(request).user_id)
+    if review is None:
+        # Avis inexistant OU appartenant à quelqu'un d'autre : même réponse (anti-IDOR).
+        raise StarletteHTTPException(status_code=404)
+    return render(request, "review_edit.html", {"review": review})
+
+
+@app.post("/avis/{review_id}/modifier")
+@access(USER)
+def modifier_avis(request: Request, review_id: int, content: str = Form(...)):
+    review = db.get_review_for_owner(review_id, current_session(request).user_id)
+    if review is None:
+        raise StarletteHTTPException(status_code=404)
+    content = content.strip()
+    if not content or len(content) > MAX_REVIEW:
+        return render(request, "review_edit.html",
+                      {"review": review, "erreur": "Avis vide ou trop long."}, 400)
+    # La requête re-vérifie le propriétaire : enlever ce contrôle casserait un test.
+    db.update_review(review_id, current_session(request).user_id, content)
+    return RedirectResponse(f"/produit/{review['product_id']}", status_code=303)
+
+
+@app.post("/avis/{review_id}/supprimer")
+@access(USER)
+def supprimer_avis(request: Request, review_id: int):
+    review = db.get_review_for_owner(review_id, current_session(request).user_id)
+    if review is None:
+        raise StarletteHTTPException(status_code=404)
+    db.delete_review(review_id, current_session(request).user_id)
+    return RedirectResponse(f"/produit/{review['product_id']}", status_code=303)
 
 
 # ---------- Commandes ----------

@@ -3,7 +3,12 @@
 Pour chaque quête « Rempart » : le fichier à montrer, la preuve à capturer et la réponse à la question du prof.
 Tout le monde doit savoir répondre, puisque le défenseur est tiré au sort.
 
-Lancer les tests : `docker compose run --rm app pytest -v` (59 tests, ils doivent tous être verts).
+Lancer les tests : `docker compose run --rm app pytest -v` (64 tests, ils doivent tous être verts).
+
+> Fonctionnalités du cahier des charges (en plus de la sécurité) : comptes, deux rôles,
+> **CRUD complet sur son avis** (créer / lire / modifier / supprimer, avec contrôle du
+> propriétaire), texte partagé (avis), recherche, upload, **API JSON** (`/api/produits`
+> et `/api/produits/{id}`), et champ sensible chiffré (adresse). Voir `tests/test_fonctionnalites.py`.
 
 ---
 

@@ -85,12 +85,16 @@ def delete_account(user_id: int):
 # ---------- Limitation des tentatives ----------
 def too_many_failures(email: str, ip: str) -> bool:
     with db.connect() as conn:
+        # Le compteur "par compte" est lié au couple (compte, IP) : un attaquant
+        # qui rate 5 fois ne bloque que SA propre IP, pas le vrai propriétaire
+        # (sinon n'importe qui peut verrouiller l'admin à l'infini, constat C2).
+        # La limite globale par IP freine toujours le brute force.
         row = conn.execute(
             "SELECT "
-            " count(*) FILTER (WHERE email_hash = %s) AS par_compte,"
-            " count(*) FILTER (WHERE ip = %s)         AS par_ip "
+            " count(*) FILTER (WHERE email_hash = %s AND ip = %s) AS par_compte,"
+            " count(*) FILTER (WHERE ip = %s)                     AS par_ip "
             "FROM login_failures WHERE at > now() - make_interval(mins => %s)",
-            (sha256(email.lower()), ip, config.FAILURE_WINDOW_MINUTES),
+            (sha256(email.lower()), ip, ip, config.FAILURE_WINDOW_MINUTES),
         ).fetchone()
     return (
         row["par_compte"] >= config.MAX_FAILURES_PER_ACCOUNT

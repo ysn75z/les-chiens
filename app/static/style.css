@@ -13,7 +13,6 @@ a:hover{text-decoration:underline}
 h1{font-size:2rem;letter-spacing:-.02em;margin:.2em 0 .6em}
 h2{font-size:1.3rem;letter-spacing:-.01em;margin:1.6em 0 .6em}
 h3{font-size:1.05rem;margin:1.4em 0 .5em}
-
 header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:1rem;
   align-items:center;justify-content:space-between;padding:.85rem 1.5rem;
   background:linear-gradient(135deg,var(--brand),var(--brand-dark));
@@ -27,12 +26,10 @@ nav a,.who{color:#fff;font-weight:500;font-size:.95rem}
 nav a:hover{text-decoration:none;opacity:.85}
 .who{opacity:.85;font-weight:600}
 form.inline{display:inline;margin:0}
-
 main{max-width:860px;margin:2.5rem auto;padding:0 1.25rem}
 section{margin-top:2rem}
 footer{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:.9rem}
 footer a{color:var(--muted)}
-
 form{display:flex;flex-direction:column;gap:.7rem;align-items:flex-start}
 header form{flex-direction:row;align-items:center}
 label{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem;color:var(--muted);width:100%;max-width:420px}
@@ -52,7 +49,6 @@ button:active{transform:translateY(1px)}
 .search button:hover{background:rgba(255,255,255,.3)}
 nav button{background:rgba(255,255,255,.16);padding:.45rem .9rem;font-size:.9rem}
 nav button:hover{background:rgba(255,255,255,.28)}
-
 .products{list-style:none;padding:0;margin:1.5rem 0;display:grid;gap:.75rem}
 .products li{display:flex;justify-content:space-between;align-items:center;gap:1rem;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
@@ -64,31 +60,29 @@ nav button:hover{background:rgba(255,255,255,.28)}
 .products li a:hover{color:var(--brand-dark);text-decoration:none}
 .price{font-weight:700;color:var(--brand-dark);white-space:nowrap;background:#f3e7d8;
   padding:.25rem .6rem;border-radius:999px;font-size:.95rem}
-
 .photo{max-width:100%;border-radius:var(--radius);box-shadow:var(--shadow);margin:.5rem 0 1rem}
 .thumb{max-width:120px;border-radius:10px;border:1px solid var(--line)}
-
 .review{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);
   border-radius:12px;padding:.85rem 1.1rem;margin-bottom:.85rem;overflow-wrap:anywhere}
 .review strong{display:block;color:var(--brand-dark);margin-bottom:.2rem}
 .review p{margin:.2rem 0 0}
-
+.review-actions{display:flex;gap:1rem;align-items:center;margin-top:.6rem;font-size:.85rem}
+.review-actions a{color:var(--muted)}
+.review-actions button{background:none;color:var(--err-bd);padding:0;font-weight:500;font-size:.85rem}
+.review-actions button:hover{background:none;text-decoration:underline}
 .admin-product{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   padding:1rem 1.25rem;margin-bottom:1rem;box-shadow:var(--shadow)}
 .admin-product h2{margin-top:.2rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
-
 .error,.info{padding:.8rem 1rem;border-radius:10px;border:1px solid;max-width:520px}
 .error{background:var(--err-bg);border-color:var(--err-bd);color:var(--err-tx)}
 .info{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-tx)}
 .empty,.hint{color:var(--muted)}
 .hint{font-size:.9rem}
-
 .danger{border:1px solid var(--err-bd);border-radius:var(--radius);
   padding:.5rem 1.25rem 1.25rem;margin-top:2.5rem;background:#fffafa}
 .danger h2{color:var(--err-tx)}
 .danger button{background:var(--err-bd)}
 .danger button:hover{background:#9c2719}
-
 .qr{display:block;width:210px;height:210px;image-rendering:pixelated;border:1px solid var(--line);
   border-radius:12px;padding:.5rem;background:#fff}
 .codes{columns:2;list-style:none;padding:0}
@@ -98,7 +92,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#efe6d9;
   padding:.1rem .35rem;border-radius:6px}
 .address{white-space:pre-line;background:var(--surface);border:1px solid var(--line);
   border-radius:10px;padding:.8rem 1rem}
-
 @media (max-width:560px){
   header{padding:.7rem 1rem}
   .search{order:3;flex-basis:100%;max-width:none}
